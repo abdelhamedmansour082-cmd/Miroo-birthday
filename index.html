@@ -1559,15 +1559,21 @@
       const dots = Array.from(document.querySelectorAll('#progressDots .dot'));
 
       // Pre-configured for 25 photos (p1..p25) + 30 videos (v1..v30) inside media/
-      // Supports .jpg/.jpeg/.png/.webp automatically for photos, and .mp4/.mov for videos!
+      // Use each asset's actual extension to avoid racing through failed format guesses.
       const PHOTO_COUNT = 25;
       const VIDEO_COUNT = 30;
+      const PHOTO_EXTS = ['png', ...Array(24).fill('jpg')];
+      const VIDEO_EXTS = [
+        'mp4', 'mov', 'mov', 'mp4', 'mov', 'mov', 'mov', 'mov', 'mov', 'mov',
+        'mov', 'mp4', 'mov', 'mov', 'mov', 'mov', 'mp4', 'mp4', 'mov', 'mov',
+        'mp4', 'mov', 'mov', 'mov', 'mov', 'mov', 'mp4', 'mov', 'mov', 'mov'
+      ];
       const GALLERY_MEDIA = (() => {
         const items = [];
         const maxLen = Math.max(PHOTO_COUNT, VIDEO_COUNT);
         for (let i = 1; i <= maxLen; i++) {
-          if (i <= PHOTO_COUNT) items.push({ type: 'image', base: `media/p${i}`, exts: ['jpg', 'jpeg', 'png', 'JPG', 'JPEG', 'PNG', 'webp'], label: `صورة ${i}` });
-          if (i <= VIDEO_COUNT) items.push({ type: 'video', base: `media/v${i}`, exts: ['mp4', 'MP4', 'mov', 'MOV'], label: `فيديو ${i}` });
+          if (i <= PHOTO_COUNT) items.push({ type: 'image', base: `media/p${i}`, exts: [PHOTO_EXTS[i - 1]], label: `صورة ${i}` });
+          if (i <= VIDEO_COUNT) items.push({ type: 'video', base: `media/v${i}`, exts: [VIDEO_EXTS[i - 1]], label: `فيديو ${i}` });
         }
         return items;
       })();
@@ -1997,7 +2003,7 @@
             <div class="story-placeholder">
               <div class="story-placeholder-icon">${slide.type === 'video' ? '🎥' : '📸'}</div>
               <div class="story-placeholder-title">${slide.label || (slide.type === 'video' ? 'فيديو' : 'صورة')}</div>
-              <div class="story-placeholder-sub">حط الملف باسم <strong>${slide.base}.${slide.type === 'video' ? 'mp4' : 'jpg'}</strong> جوه فولدر <strong>media/</strong> على GitHub وهتشتغل تلقائيًا!</div>
+              <div class="story-placeholder-sub">تعذر تحميل الملف. تأكدي من وجوده في فولدر <strong>media/</strong> وأن صيغته مدعومة.</div>
             </div>
           `;
         };
@@ -2052,7 +2058,9 @@
       }
 
       document.getElementById('storyViewer').addEventListener('click', (e) => {
-        if (e.target.closest('button')) return;
+        if (!e.isTrusted || e.target.closest('button')) return;
+        const video = e.target.closest('video');
+        if (video && e.clientY >= video.getBoundingClientRect().bottom - 64) return;
         const rect = e.currentTarget.getBoundingClientRect();
         const clickX = e.clientX - rect.left;
         // RTL natural navigation: tap left 65% = next, tap right 35% = previous
